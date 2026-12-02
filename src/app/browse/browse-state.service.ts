@@ -1,6 +1,7 @@
 import {HybridSearchService} from '../integration/hybrid-search.service';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, firstValueFrom, catchError, filter, forkJoin, map, of, ReplaySubject, shareReplay, switchMap, tap, withLatestFrom } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, catchError, defer, filter, forkJoin, map, of, ReplaySubject, shareReplay, switchMap, tap, withLatestFrom } from 'rxjs';
+import { SavedSearchesService } from '../saved-searches.service';
 import { ErrorService } from '../error.service';
 import { ALL_KNOWN_TAGS_SERVICE_KEY, ALL_MY_FILES_SERVICE_KEY } from '../hydrus-services';
 import { defaultSort, HydrusSortType, SortInfo } from '../hydrus-sort';
@@ -75,19 +76,17 @@ export class BrowseStateService {
   readonly currentSearch$ = this.refreshTrigger$.pipe(
     withLatestFrom(this.tags$, this.sort$, this.tagServiceKey$, this.fileServiceKey$),
     filter(([, searchTags]) => this.settingsService.appSettings.browseSearchWhenEmpty || searchTags.length > 0),
-    tap(([, tags, sort, tagServiceKey, fileServiceKey]) => {
-      this.searching$.next(true);
-      this.recordSearch({tags, sort, tagServiceKey, fileServiceKey});
-    }),
-    switchMap(([, searchTags, sort, tagService, fileService]) => this.searchFiles(
-      searchTags,
-      {
+    tap(() => this.searching$.next(true)),
+    switchMap(([, searchTags, sort, tagService, fileService]) => defer(() => {
+      const tags = this.savedSearches.expand(searchTags);
+      this.recordSearch({tags, sort, tagServiceKey: tagService, fileServiceKey: fileService});
+      return this.searchFiles(tags, {
         file_sort_type: sort.sortType,
         file_sort_asc: sort.sortAsc,
         tag_service_key: tagService,
         file_service_key: fileService
-      }
-    ).pipe(
+      });
+    }).pipe(
       catchError(error => {
         this.errorService.handleHydrusError(error, 'Error searching');
         return of([]);
@@ -108,7 +107,8 @@ export class BrowseStateService {
     private errorService: ErrorService,
     private localStorage: LocalStorageService,
     private selectionGroups: SelectionGroupsService,
-    private hybrid:HybridSearchService
+    private hybrid:HybridSearchService,
+    private savedSearches: SavedSearchesService
   ) { }
 
   refresh() {

@@ -3,7 +3,13 @@
   <mat-chip-grid #chipList [attr.aria-label]="placeholder">
     @for (tag of searchTags; track tag; let i = $index) {
       @if (tag | isSingleTag) {
-        @if(isSelectionGroupSearchTag($any(tag))) {
+        @if(enableSavedSearches && savedSearches.isReference($any(tag))) {
+          <mat-chip-row class="saved-search-chip" [removable]="true" (removed)="removeSearchTag(i)"
+            [matMenuTriggerFor]="tagMenu" [matMenuTriggerData]="{tag, index: i}" [attr.title]="savedSearches.referenceText($any(tag))">
+            <mat-icon>bookmark</mat-icon><div class="tag-chip-text">{{savedSearches.label($any(tag))}}</div>
+            <button matChipRemove (click)="$event.stopPropagation()" aria-label="Remove saved search"><mat-icon>cancel</mat-icon></button>
+          </mat-chip-row>
+        } @else if(isSelectionGroupSearchTag($any(tag))) {
           <mat-chip-row
             class="selection-group-search-chip"
             [style.--selection-group-search-color]="selectionGroupSearchColor($any(tag))"
@@ -92,7 +98,9 @@
             @if (multiSelectAutocomplete && isAutocompleteTagSelected(tag.value)) {
               <mat-icon>check</mat-icon>
             }
-            @if(tag.selectionGroupID) {
+            @if(tag.savedSearchID) {
+              <span class="mat-icon material-icons" aria-hidden="true">bookmark</span>{{tag.savedSearchName}} · saved:{{tag.savedSearchPrefix}}
+            } @else if(tag.selectionGroupID) {
               <span class="mat-icon material-icons" [style.color]="tag.selectionGroupColor">collections_bookmark</span>
               {{tag.selectionGroupName}} · Selection group ({{tag.count | number}})
             } @else {
@@ -106,7 +114,9 @@
             @if (multiSelectAutocomplete && isAutocompleteTagSelected(tag.value)) {
               <mat-icon>check</mat-icon>
             }
-            @if(tag.selectionGroupID) {
+            @if(tag.savedSearchID) {
+              <span class="mat-icon material-icons" aria-hidden="true">bookmark</span>{{tag.savedSearchName}} · saved:{{tag.savedSearchPrefix}}
+            } @else if(tag.selectionGroupID) {
               <span class="mat-icon material-icons" [style.color]="tag.selectionGroupColor">collections_bookmark</span>
               {{tag.selectionGroupName}} · Selection group ({{tag.count | number}})
             } @else {
@@ -180,11 +190,11 @@
     <button mat-menu-item (click)="editSearchTag($event, index, tag)">
       <mat-icon>edit</mat-icon><span>Edit tag or predicate</span>
     </button>
-    <button mat-menu-item [cdkCopyToClipboard]="tag">
+    <button mat-menu-item [cdkCopyToClipboard]="enableSavedSearches && savedSearches.isReference(tag) ? savedSearches.referenceText(tag) : tag">
       <mat-icon>content_copy</mat-icon>
-      <span>Copy tag</span>
+      <span>{{enableSavedSearches && savedSearches.isReference(tag) ? 'Copy saved search shortcut' : 'Copy tag'}}</span>
     </button>
-    @if (enableSiblingParentsDialog && (canGetSiblingsParents$ | async) && !(tag | isSystemPredicate)) {
+    @if (enableSiblingParentsDialog && (canGetSiblingsParents$ | async) && !(tag | isSystemPredicate) && !(enableSavedSearches && savedSearches.isReference(tag))) {
       <button mat-menu-item (click)="tagSiblingsParentsDialog(tag)">
         <mat-icon svgIcon="graph"></mat-icon>
         <span>View Siblings and Parents</span>

@@ -1,11 +1,12 @@
 <div>
   <div class="search-bar">
-    <app-tag-input [formControl]="tagsFormControl" class="tag-input" [placeholder]="hybrid.enabled() ? 'Tag, @prefix or Selection Group Search' : 'Tag or Selection Group Search'" [enableSelectionGroups]="true"></app-tag-input>
+    <app-tag-input [formControl]="tagsFormControl" class="tag-input" [placeholder]="hybrid.enabled() ? 'Tags, saved:name, @prefix or groups' : 'Tags, saved:name or groups'" [enableSelectionGroups]="true" [enableSavedSearches]="true"></app-tag-input>
     <button type="button" mat-flat-button color="primary" class="search-button" (click)="refresh()">
       <mat-icon>search</mat-icon>
       <span>Search</span>
     </button>
   </div>
+  <div class="saved-search-actions"><button mat-stroked-button type="button" (click)="savedSearchesDialog()"><mat-icon>bookmarks</mat-icon>Saved searches / Save current</button></div>
   @if (searching$ | push) {
     <mat-progress-bar mode="indeterminate" class="search-progress-bar"></mat-progress-bar>
   }

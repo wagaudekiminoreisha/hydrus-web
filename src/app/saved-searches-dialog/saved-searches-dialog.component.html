@@ -1,0 +1,31 @@
+<h2 mat-dialog-title>Saved searches</h2>
+<mat-dialog-content>
+  <p>Save combined tags, AND/OR groups, exclusions, and system predicates. Type <strong>saved:name</strong> in a search field to reuse one. Saved searches stay on this device.</p>
+  <section class="saved-list" aria-label="Saved search list">
+    @for(search of saved.searches$ | async; track search.id) {
+      <article>
+        <strong>{{search.name}}</strong> <code>saved:{{search.prefix}}</code>
+        <p>{{summary(search.tags)}}</p>
+        <div class="actions">
+          <button mat-stroked-button (click)="use(search, 'load')" [attr.aria-label]="'Load ' + search.name">Load</button>
+          <button mat-button (click)="use(search, 'add')" [attr.aria-label]="'Add ' + search.name + ' to search'">Add</button>
+          <button mat-button (click)="edit(search)" [attr.aria-label]="'Edit ' + search.name">Edit</button>
+          <button mat-button (click)="remove(search)" [attr.aria-label]="'Delete ' + search.name">Delete</button>
+        </div>
+      </article>
+    } @empty { <p>No saved searches yet.</p> }
+  </section>
+  <h3>{{editingID ? 'Edit saved search' : 'Save current search'}}</h3>
+  <mat-form-field appearance="outline"><mat-label>Search name</mat-label><input matInput [(ngModel)]="name" maxlength="100"></mat-form-field>
+  <mat-form-field appearance="outline"><mat-label>Shortcut prefix (optional)</mat-label><span matTextPrefix>saved:</span><input matInput [(ngModel)]="prefix" maxlength="64" placeholder="Created from the name if empty" autocapitalize="none" autocomplete="off"></mat-form-field>
+  <app-tag-input [(ngModel)]="tags" placeholder="Saved query" [enableSelectionGroups]="true" [enableSavedSearches]="true"></app-tag-input>
+  <mat-checkbox [(ngModel)]="rememberContext">Remember sort, file/tag services, and ComfyUI mode when loading</mat-checkbox>
+  <p class="note">Load replaces the current query. Add and shortcut prefixes combine it with your current query using AND and keep the current search options. Saving captures a copy of the complete query.</p>
+  @if(message) { <p role="status">{{message}}</p> }
+  @if(error) { <p role="alert">{{error}}</p> }
+  @if(editingID) { <button mat-button (click)="newSearch()">New from current search</button> }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-flat-button color="primary" (click)="save()" [disabled]="!name.trim()">{{editingID ? 'Update saved search' : 'Save search'}}</button>
+  <button mat-button mat-dialog-close>Close</button>
+</mat-dialog-actions>

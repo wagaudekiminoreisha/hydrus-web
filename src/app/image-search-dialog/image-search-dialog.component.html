@@ -61,7 +61,7 @@
   <mat-form-field appearance="outline"><mat-label>Combine selected properties</mat-label><mat-select [(ngModel)]="combine"><mat-option value="all">All selected properties (AND)</mat-option><mat-option value="any">Any selected property (OR)</mat-option></mat-select></mat-form-field>
   <h3>Additional constraints</h3>
   <p>These always narrow the generated search. Use OR chips, exclusions, ratings, file services, dates, and other Hydrus system predicates.</p>
-  <app-tag-input placeholder="Additional tags and system predicates" [(ngModel)]="extraTags" [enableSelectionGroups]="true"></app-tag-input>
+  <app-tag-input placeholder="Additional tags and system predicates" [(ngModel)]="extraTags" [enableSelectionGroups]="true" [enableSavedSearches]="true"></app-tag-input>
   <mat-checkbox [(ngModel)]="keepCurrent" [disabled]="!currentTags.length">Also require the current Browse search</mat-checkbox>
   @if(preview) { <details><summary>Preview search predicates</summary><pre>{{preview}}</pre></details> }
   @if(error) { <p role="alert">{{error}}</p> }

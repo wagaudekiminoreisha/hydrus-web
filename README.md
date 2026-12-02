@@ -129,6 +129,21 @@ Some features may require a newer Hydrus version than the minimum.
 
 ### Mobile gallery controls and image-based searches
 
+**Saved searches / Save current** below the Browse search bar stores a named
+query with its AND clauses, OR groups, exclusions, and system predicates. Give it
+a shortcut such as `portraits`, then type `saved:portraits` and pick the suggestion
+or press Enter. Add more tags to combine it using AND, or put it in an OR search
+chip. The complete expression is expanded before searching, preserving its logic.
+
+In the saved-search manager, **Load** replaces the query and restores remembered
+sort, file/tag services, and ComfyUI mode. **Add** combines it with the current
+query and keeps the current options. **Edit** updates it; **Delete** removes it.
+Shortcuts inserted from autocomplete survive name/prefix changes. Saving a query
+that uses other saved searches captures their current predicates as a snapshot.
+Place exclusions inside the saved query rather than negating a whole shortcut.
+Saved searches persist locally on this device and are separate from recent-search
+history and favorite individual tags.
+
 In **Settings → App Settings → Gallery controls**, each viewer toolbar item, the
 Selected badge, group overlay, thumbnail checkmarks, thumbnail group badges,
 selection shelf, and floating selection button can be hidden separately. Viewer

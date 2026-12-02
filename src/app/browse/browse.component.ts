@@ -12,6 +12,8 @@ import { HydrusServicesService } from '../hydrus-services.service';
 import { BrowseSearchHistoryEntry, BrowseStateService } from './browse-state.service';
 import { HydrusSearchTag } from '../hydrus-tags';
 import { parseSelectionGroupSearchTag, SelectionGroupsService } from '../selection-groups.service';
+import { cloneSavedQuery, SavedSearchesService, savedSearchTag } from '../saved-searches.service';
+import { SavedSearchesDialogComponent, SavedSearchesDialogResult } from '../saved-searches-dialog/saved-searches-dialog.component';
 
 @UntilDestroy()
 @Component({
@@ -29,7 +31,8 @@ export class BrowseComponent implements OnInit, AfterViewInit, OnDestroy {
     private hydrusServices: HydrusServicesService,
     private browseState: BrowseStateService,
     private selectionGroups: SelectionGroupsService,
-    public hybrid:HybridSearchService
+    public hybrid:HybridSearchService,
+    private savedSearches: SavedSearchesService
     ) {
   }
 
@@ -104,6 +107,31 @@ export class BrowseComponent implements OnInit, AfterViewInit, OnDestroy {
     this.browseState.clearSearchHistory();
   }
 
+  async savedSearchesDialog() {
+    const ref = this.dialog.open<SavedSearchesDialogComponent, unknown, SavedSearchesDialogResult>(SavedSearchesDialogComponent, {
+      width: '720px', maxWidth: '96vw', data: {
+        tags: cloneSavedQuery(this.tagsFormControl.value), context: {
+          sort: {...this.sort$.value}, fileServiceKey: this.fileServiceKey$.value,
+          tagServiceKey: this.tagServiceKey$.value, hybrid: this.hybrid.enabled()
+        }
+      }
+    });
+    const result = await firstValueFrom(ref.afterClosed());
+    if(!result) return;
+    if(result.action === 'add') {
+      this.tagsFormControl.setValue([...this.tagsFormControl.value, savedSearchTag(result.search.id)]);
+    } else {
+      this.hybrid.related.set(undefined);
+      const context = result.search.context;
+      if(context) {
+        this.sort$.next({...context.sort}); this.fileServiceKey$.next(context.fileServiceKey);
+        this.tagServiceKey$.next(context.tagServiceKey); this.hybrid.setEnabled(context.hybrid);
+      }
+      this.tagsFormControl.setValue(cloneSavedQuery(result.search.tags));
+    }
+    this.refresh();
+  }
+
   searchHistoryLabel(entry: BrowseSearchHistoryEntry) {
     const tags = entry.tags.length > 0
       ? entry.tags.map(tag => this.searchTagLabel(tag)).join(' AND ')
@@ -115,6 +143,7 @@ export class BrowseComponent implements OnInit, AfterViewInit, OnDestroy {
     if(typeof tag !== 'string') {
       return `(${tag.map(nestedTag => this.searchTagLabel(nestedTag)).join(' OR ')})`;
     }
+    if(this.savedSearches.isReference(tag)) return this.savedSearches.label(tag);
     const selectionGroupPredicate = parseSelectionGroupSearchTag(tag);
     if(!selectionGroupPredicate) {
       return tag;

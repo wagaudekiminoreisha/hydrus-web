@@ -8,6 +8,7 @@ import { BrowseSearchHistoryEntry, BrowseStateService } from './browse-state.ser
 import { LocalStorageService } from 'ngx-localstorage';
 import { HydrusSortType } from '../hydrus-sort';
 import { selectionGroupSearchTag, SelectionGroupsService } from '../selection-groups.service';
+import { SavedSearchesService, savedSearchTag } from '../saved-searches.service';
 
 describe('BrowseStateService', () => {
   let searchFiles: jasmine.Spy;
@@ -38,7 +39,7 @@ describe('BrowseStateService', () => {
       }]
     } as unknown as SelectionGroupsService;
 
-    state = new BrowseStateService(searchService, settingsService, errorService, localStorage, selectionGroups, {enabled:()=>false} as unknown as HybridSearchService);
+    state = new BrowseStateService(searchService, settingsService, errorService, localStorage, selectionGroups, {enabled:()=>false} as unknown as HybridSearchService, new SavedSearchesService(localStorage));
   });
 
   it('replays a completed search without running it again when Browse resubscribes', () => {
@@ -157,5 +158,25 @@ describe('BrowseStateService', () => {
     state.refresh();
 
     expect(results).toEqual([[10, 30]]);
+  });
+
+  it('expands named queries before sending a search to Hydrus', () => {
+    const saved = (state as any).savedSearches.save({name: 'Art', prefix: 'art', tags: ['artist:alice', ['blue', 'green'], 'system:inbox']});
+    state.currentSearch$.subscribe();
+    state.tags$.next(['extra', savedSearchTag(saved.id)]);
+    state.refresh();
+    expect(JSON.stringify(searchFiles.calls.mostRecent().args[0])).toBe(JSON.stringify(['extra', 'artist:alice', ['blue', 'green'], 'system:inbox']));
+  });
+
+  it('recovers from a missing shortcut without poisoning later searches', () => {
+    const results: number[][] = [];
+    state.currentSearch$.subscribe(result => results.push(result));
+    state.tags$.next(['saved:missing']);
+    state.refresh();
+    expect(searchFiles).not.toHaveBeenCalled();
+    state.tags$.next(['working:tag']);
+    state.refresh();
+    expect(results).toEqual([[], [10, 20]]);
+    expect(state.searching$.value).toBeFalse();
   });
 });

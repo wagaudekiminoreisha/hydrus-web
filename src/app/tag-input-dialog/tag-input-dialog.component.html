@@ -6,7 +6,7 @@
       <input matInput autofocus [(ngModel)]="singleTag" (keydown.enter)="submitSingleTag()">
     </mat-form-field>
   } @else {
-    <app-tag-input [(ngModel)]="tags" [enableOrSearch]="data.enableOrSearch" [enableSystemPredicates]="data.enableSystemPredicates" [enableFavorites]="data.enableFavorites" [multiSelectAutocomplete]="data.multiSelectAutocomplete" [enableSelectionGroups]="data.enableSelectionGroups" [displayType]="data.displayType" placeholder="Tags or selection groups"></app-tag-input>
+    <app-tag-input [(ngModel)]="tags" [enableOrSearch]="data.enableOrSearch" [enableSystemPredicates]="data.enableSystemPredicates" [enableFavorites]="data.enableFavorites" [multiSelectAutocomplete]="data.multiSelectAutocomplete" [enableSelectionGroups]="data.enableSelectionGroups" [enableSavedSearches]="data.enableSavedSearches" [displayType]="data.displayType" placeholder="Tags or selection groups"></app-tag-input>
   }
 </div>
 <div mat-dialog-actions align="end">

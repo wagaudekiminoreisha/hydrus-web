@@ -19,6 +19,7 @@ import { formatTagCase, getNamespace, searchTagsContainsSystemPredicate } from '
 import { HydrusRatingsService } from '../hydrus-ratings.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TagSiblingsParentsDialogComponent } from '../tag-siblings-parents-dialog/tag-siblings-parents-dialog.component';
+import { SavedSearchesService, savedSearchTag } from '../saved-searches.service';
 import {
   isSelectionGroupSearchTag,
   parseSelectionGroupSearchTag,
@@ -52,6 +53,9 @@ export interface HydrusTagSearchTagUI {
   selectionGroupName?: string,
   selectionGroupColor?: string,
   selectAllTags?: HydrusTagSearchTagUI[]
+  savedSearchID?: string;
+  savedSearchName?: string;
+  savedSearchPrefix?: string;
 }
 
 @Component({
@@ -87,6 +91,7 @@ export class TagInputComponent implements OnInit, ControlValueAccessor {
   @Input() autocompleteMinLength = 3;
 
   @Input() enableSelectionGroups = false;
+  @Input() enableSavedSearches = false;
 
   showSystemPredicateAutocompleteByDefault = input()
 
@@ -100,6 +105,7 @@ export class TagInputComponent implements OnInit, ControlValueAccessor {
     map(search => this.captureAutocompleteSearch(search)),
     switchMap(search => {
       const tagSearch = search.startsWith('-') ? search.substring(1) : search;
+      if(this.enableSavedSearches && this.savedSearches.isReference(tagSearch)) return of([]);
       if(tagSearch.length < this.autocompleteMinLength) {
         this.autocompleteError = false;
         return of([]);
@@ -138,11 +144,24 @@ export class TagInputComponent implements OnInit, ControlValueAccessor {
     })
   );
 
+  filteredSavedSearches$: Observable<HydrusTagSearchTagUI[]> = combineLatest([
+    this.tagCtrl.valueChanges.pipe(startWith(''), map(value => this.captureAutocompleteSearch(value))),
+    this.savedSearches.searches$
+  ]).pipe(map(([value, searches]) => {
+    const text = value.replace(/^-/, '');
+    if(!this.enableSavedSearches || !text.toLowerCase().startsWith('saved:')) return [];
+    const filter = text.slice(6).toLowerCase();
+    return searches.filter(search => search.prefix.includes(filter) || search.name.toLowerCase().includes(filter)).map(search => ({
+      value: savedSearchTag(search.id), savedSearchID: search.id, savedSearchName: search.name, savedSearchPrefix: search.prefix
+    }));
+  }));
+
   filteredTagsAndSelectionGroups$: Observable<HydrusTagSearchTagUI[]> = combineLatest([
     this.filteredTagsFromAPI$,
-    this.filteredSelectionGroups$
+    this.filteredSelectionGroups$,
+    this.filteredSavedSearches$
   ]).pipe(
-    map(([api, selectionGroups]) => [...selectionGroups, ...api])
+    map(([api, selectionGroups, saved]) => [...saved, ...selectionGroups, ...api])
   );
 
   filteredTags$: Observable<HydrusTagSearchTagUI[]> = combineLatest([
@@ -167,7 +186,8 @@ export class TagInputComponent implements OnInit, ControlValueAccessor {
     public settingsService: SettingsService,
     private ratingsService: HydrusRatingsService,
     private snackbar: MatSnackBar,
-    public selectionGroups: SelectionGroupsService
+    public selectionGroups: SelectionGroupsService,
+    public savedSearches: SavedSearchesService
   ) {
     if (this.controlDir) {
       this.controlDir.valueAccessor = this
@@ -224,10 +244,11 @@ export class TagInputComponent implements OnInit, ControlValueAccessor {
     }
 
     this.tagCtrl.setValue(null);
+    this.matAutocompleteTrigger?.closePanel();
   }
 
   addSearchTag(tag: string) {
-    const value = formatTagCase(tag);
+    const value = this.enableSavedSearches ? this.savedSearches.normalizeReference(formatTagCase(tag)) : formatTagCase(tag);
     if ((value || '').trim()) {
       if(this.editingTagIndex === null) {
         this.searchTags.push(value);
@@ -292,6 +313,7 @@ export class TagInputComponent implements OnInit, ControlValueAccessor {
     event.preventDefault();
     event.stopPropagation();
     this.editingTagIndex = index;
+    if(this.enableSavedSearches && this.savedSearches.isReference(tag)) tag = this.savedSearches.referenceText(tag);
     this.tagCtrl.setValue(tag);
     this.tagInput.nativeElement.value = tag;
     setTimeout(() => {
@@ -309,6 +331,7 @@ export class TagInputComponent implements OnInit, ControlValueAccessor {
       enableOrSearch: false,
       multiSelectAutocomplete: true,
       enableSelectionGroups: this.enableSelectionGroups,
+      enableSavedSearches: this.enableSavedSearches,
       initialTags: tags,
       title: 'Edit OR Search',
       submitButtonText: 'Save'
@@ -368,6 +391,7 @@ export class TagInputComponent implements OnInit, ControlValueAccessor {
   }
 
   searchTagLabel(tag: HydrusSearchTag) {
+    if(typeof tag === 'string' && this.enableSavedSearches && this.savedSearches.isReference(tag)) return this.savedSearches.label(tag);
     return typeof tag === 'string'
       ? this.selectionGroupSearchLabel(tag)
       : tag.map(nestedTag => this.searchTagLabel(nestedTag)).join(' OR ');
@@ -412,6 +436,7 @@ export class TagInputComponent implements OnInit, ControlValueAccessor {
       enableOrSearch: false,
       multiSelectAutocomplete: true,
       enableSelectionGroups: this.enableSelectionGroups,
+      enableSavedSearches: this.enableSavedSearches,
       title: 'Add OR Search',
       submitButtonText: 'Add'
     });

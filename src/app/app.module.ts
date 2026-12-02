@@ -1,4 +1,5 @@
 import { ImageSearchDialogComponent } from './image-search-dialog/image-search-dialog.component';
+import { SavedSearchesDialogComponent } from './saved-searches-dialog/saved-searches-dialog.component';
 import {SharedGalleryModule} from './shared-gallery.module';
 import { RxIf } from "@rx-angular/template/if";
 import { RxPush } from "@rx-angular/template/push";
@@ -151,6 +152,7 @@ const MAT_MODULES = [
     SendComponent,
     FileInfoSheetComponent,
     ImageSearchDialogComponent,
+    SavedSearchesDialogComponent,
     ToolbarActionsComponent,
     JoinPipe,
     TagInputDialogComponent,

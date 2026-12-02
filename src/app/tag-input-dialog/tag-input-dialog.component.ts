@@ -9,6 +9,7 @@ interface TagInputDialogData {
   enableFavorites: boolean;
   multiSelectAutocomplete: boolean;
   enableSelectionGroups: boolean;
+  enableSavedSearches: boolean;
   title: string;
   submitButtonText: string;
   singleTagEdit?: string;
@@ -22,6 +23,7 @@ const defaultData: TagInputDialogData = {
   enableFavorites: true,
   multiSelectAutocomplete: false,
   enableSelectionGroups: false,
+  enableSavedSearches: false,
   title: 'Tags',
   submitButtonText: 'OK'
 }

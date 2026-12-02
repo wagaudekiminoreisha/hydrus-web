@@ -10,6 +10,8 @@ import { HydrusTagsService } from '../hydrus-tags.service';
 import { SettingsService } from '../settings.service';
 import { TagInputDialogComponent } from '../tag-input-dialog/tag-input-dialog.component';
 import { TagInputComponent } from './tag-input.component';
+import { SavedSearchesService } from '../saved-searches.service';
+import { LocalStorageService } from 'ngx-localstorage';
 import {
   parseSelectionGroupSearchTag,
   selectionGroupSearchTag,
@@ -49,17 +51,39 @@ describe('TagInputComponent', () => {
       settingsService,
       {} as HydrusRatingsService,
       jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']),
-      selectionGroups
+      selectionGroups,
+      new SavedSearchesService({get: () => null, set: () => {}} as unknown as LocalStorageService)
     ));
 
     inputElement = document.createElement('input');
     component.tagInput = new ElementRef(inputElement);
-    autocompleteTrigger = jasmine.createSpyObj<MatAutocompleteTrigger>('MatAutocompleteTrigger', ['openPanel']);
+    autocompleteTrigger = jasmine.createSpyObj<MatAutocompleteTrigger>('MatAutocompleteTrigger', ['openPanel', 'closePanel']);
     component.matAutocompleteTrigger = autocompleteTrigger;
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('closes suggestions after accepting a manually typed term', () => {
+    component.matAutocomplete = {isOpen: false} as any;
+    component.chipInputEvent({value: 'artist:alice', chipInput: {inputElement}} as any);
+    expect(component.searchTags[0]).toBe('artist:alice');
+    expect(component.tagCtrl.value).toBeNull();
+    expect(autocompleteTrigger.closePanel).toHaveBeenCalled();
+  });
+
+  it('offers saved-query autocomplete locally and inserts a stable shortcut chip', () => {
+    component.enableSavedSearches = true;
+    const saved = component.savedSearches.save({name: 'Portraits', prefix: 'portraits', tags: ['artist:alice', ['blue', 'green']]});
+    const results: string[] = [];
+    const subscription = component.filteredTagsAndSelectionGroups$.subscribe(tags => results.push(...tags.map(tag => tag.value)));
+    component.tagCtrl.setValue('saved:port');
+    expect(tagsService.searchTags).not.toHaveBeenCalled();
+    expect(results.some(value => value.includes(saved.id))).toBeTrue();
+    component.addSearchTag('saved:portraits');
+    expect((component.searchTags[0] as string).includes(saved.id)).toBeTrue();
+    subscription.unsubscribe();
   });
 
   it('clears the incomplete text after accepting an OR autocomplete suggestion', fakeAsync(() => {
